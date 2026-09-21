@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use crate::config::{QemuConfig, config_dir, parse_config_json};
+use crate::config::{QemuConfig, config_dir, is_vm_config_file, parse_config_json};
 use crate::error::{VexError, VexResult};
 
 #[derive(Debug, Clone)]
@@ -47,7 +47,7 @@ pub fn scan_configs() -> VexResult<Vec<ConfigEntry>> {
             source: e,
         })?;
         let path = entry.path();
-        if path.extension().is_some_and(|ext| ext == "json")
+        if is_vm_config_file(&path)
             && let Some(name) = path.file_stem().and_then(|s| s.to_str())
         {
             let name = name.to_string();

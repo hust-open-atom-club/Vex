@@ -1,7 +1,7 @@
 use clap::Args;
 use std::fs;
 
-use crate::config::{QemuConfig, config_dir};
+use crate::config::{QemuConfig, config_dir, is_vm_config_file};
 use crate::error::{VexError, VexResult};
 
 #[derive(Args, Debug)]
@@ -28,7 +28,7 @@ pub fn list_command() -> VexResult<()> {
             source: e,
         })?;
         let path = entry.path();
-        if path.extension().is_some_and(|ext| ext == "json")
+        if is_vm_config_file(&path)
             && let Some(name) = path.file_stem().and_then(|s| s.to_str())
         {
             match fs::read_to_string(&path) {

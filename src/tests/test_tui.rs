@@ -3,7 +3,7 @@ use crate::tui::app::{
     TextField,
 };
 use crate::tui::event::{AppEvent, translate_key};
-use crate::tui::scan::ConfigEntry;
+use crate::tui::scan::{ConfigEntry, scan_configs};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
 use std::sync::Mutex;
 
@@ -29,6 +29,42 @@ fn setup_test_config_dir(configs: &[(&str, &str)]) -> tempfile::TempDir {
         std::fs::write(&path, json).expect("write config");
     }
     dir
+}
+
+#[test]
+fn scan_configs_ignores_snippets_and_preserves_broken_vm_configs() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = setup_test_config_dir(&[("working-vm", "/bin/true")]);
+
+    let snippets = crate::snippets::SnippetFile {
+        schema_version: crate::snippets::SnippetFile::CURRENT_VERSION,
+        snippets: vec![],
+    };
+    std::fs::write(
+        dir.path().join("snippets.json"),
+        serde_json::to_string(&snippets).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(dir.path().join("broken-vm.json"), "not valid json").unwrap();
+
+    let entries = scan_configs().expect("scan config directory");
+
+    assert!(
+        entries.iter().all(|entry| entry.name() != "snippets"),
+        "reserved snippets metadata must not appear as a VM config"
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|entry| matches!(entry, ConfigEntry::Ok { name, .. } if name == "working-vm")),
+        "normal VM configs must remain visible"
+    );
+    assert!(
+        entries
+            .iter()
+            .any(|entry| matches!(entry, ConfigEntry::Broken { name, .. } if name == "broken-vm")),
+        "malformed VM configs must still be surfaced as broken"
+    );
 }
 
 // --- App state (baseline) --------------------------------------------------

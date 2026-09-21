@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::config::{config_dir, parse_config_json, resource_cache_dir};
+use crate::config::{config_dir, is_vm_config_file, parse_config_json, resource_cache_dir};
 use crate::error::{VexError, VexResult};
 
 #[derive(Args, Debug)]
@@ -140,7 +140,7 @@ fn collect_referenced_hashes() -> VexResult<HashMap<String, Vec<String>>> {
             Err(_) => continue,
         };
         let path = entry.path();
-        if path.extension().is_none_or(|e| e != "json") {
+        if !is_vm_config_file(&path) {
             continue;
         }
         let name = match path.file_stem().and_then(|s| s.to_str()) {
