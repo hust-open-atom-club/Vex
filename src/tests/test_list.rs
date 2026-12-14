@@ -245,6 +245,48 @@ fn test_list_ignores_invalid_json_files() {
 }
 
 #[test]
+fn test_list_ignores_snippets_metadata_in_env_config_dir() {
+    let temp_dir = TempDir::new().unwrap();
+    let config_dir = temp_dir.path().join(".vex");
+    std::fs::create_dir_all(&config_dir).unwrap();
+
+    let snippets = crate::snippets::SnippetFile {
+        schema_version: crate::snippets::SnippetFile::CURRENT_VERSION,
+        snippets: vec![],
+    };
+    std::fs::write(
+        config_dir.join("snippets.json"),
+        serde_json::to_string(&snippets).unwrap(),
+    )
+    .unwrap();
+
+    let vex_bin = CargoBuild::new()
+        .bin("vex")
+        .current_release()
+        .run()
+        .unwrap();
+
+    vex_bin
+        .command()
+        .env("VEX_CONFIG_DIR", &config_dir)
+        .args(["save", "working-vm", "qemu-system-x86_64"])
+        .output()
+        .unwrap();
+
+    let output = vex_bin
+        .command()
+        .env("VEX_CONFIG_DIR", &config_dir)
+        .arg("list")
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("working-vm"));
+    assert!(!stdout.contains("snippets"));
+}
+
+#[test]
 fn test_list_no_description_shows_placeholder() {
     let temp_dir = TempDir::new().unwrap();
     let config_dir = temp_dir.path().join(".vex");

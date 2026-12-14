@@ -4,6 +4,17 @@ use crate::config::{
 };
 use crate::error::VexError;
 use std::collections::HashMap;
+use std::path::Path;
+
+#[test]
+fn vm_config_file_selection_reserves_snippets_metadata() {
+    use crate::config::is_vm_config_file;
+
+    assert!(!is_vm_config_file(Path::new("snippets.json")));
+    assert!(is_vm_config_file(Path::new("working-vm.json")));
+    assert!(is_vm_config_file(Path::new("broken-vm.json")));
+    assert!(!is_vm_config_file(Path::new("notes.txt")));
+}
 
 #[test]
 fn validate_valid_config() {

@@ -5,6 +5,21 @@ use crate::config::QemuConfig;
 use crate::config::validation::{parse_config_json, sanitize_config_name};
 use crate::error::{VexError, VexResult};
 
+const SNIPPETS_FILE_NAME: &str = "snippets.json";
+
+/// Return whether `path` is a VM configuration file.
+///
+/// In `VEX_CONFIG_DIR` mode, user snippets live alongside VM configs. Keep
+/// that reserved metadata file out of every config-directory scan while
+/// continuing to select all other JSON files, including malformed configs
+/// that callers may need to report.
+pub(crate) fn is_vm_config_file(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "json")
+        && path
+            .file_name()
+            .is_some_and(|name| name != SNIPPETS_FILE_NAME)
+}
+
 pub fn config_dir() -> VexResult<PathBuf> {
     let dir = match std::env::var("VEX_CONFIG_DIR") {
         Ok(path) if !path.is_empty() => PathBuf::from(path),
